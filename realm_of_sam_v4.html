@@ -1,0 +1,588 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Realm of Sam — Character Sheet</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;700&family=Crimson+Pro:ital,wght@0,300;0,400;1,300&family=JetBrains+Mono:wght@300;400&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0a0a0b; --bg2: #111113; --bg3: #18181c;
+  --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.14);
+  --text: #e8e6e0; --muted: #7a7870; --dim: #3a3835;
+  --gold: #c9a84c; --gold-dim: rgba(201,168,76,0.12);
+  --green: #4caa7a; --red: #c94c4c;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'Crimson Pro', Georgia, serif; font-size: 16px; min-height: 100vh; }
+body::before { content:''; position:fixed; inset:0; background-image: radial-gradient(ellipse 80% 50% at 50% -10%, rgba(201,168,76,0.05) 0%, transparent 60%); pointer-events:none; z-index:0; }
+.container { max-width: 920px; margin: 0 auto; padding: 3rem 2rem 6rem; position: relative; z-index: 1; }
+
+/* SETUP SCREEN */
+.setup-screen { display:none; position:fixed; inset:0; background:var(--bg); z-index:1000; align-items:center; justify-content:center; }
+.setup-screen.show { display:flex; }
+.setup-box { max-width:480px; width:100%; padding:3rem; background:var(--bg2); border:0.5px solid rgba(201,168,76,0.25); border-radius:2px; position:relative; }
+.setup-box::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); }
+.setup-title { font-family:'Cinzel',serif; font-size:20px; font-weight:700; color:var(--text); letter-spacing:3px; margin-bottom:8px; }
+.setup-sub { font-size:14px; font-style:italic; color:var(--muted); margin-bottom:2rem; line-height:1.6; }
+.setup-label { font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--muted); letter-spacing:2px; display:block; margin-bottom:8px; }
+.setup-input { width:100%; background:var(--bg); border:0.5px solid var(--border); border-radius:1px; color:var(--text); font-family:'JetBrains Mono',monospace; font-size:12px; padding:10px 14px; outline:none; margin-bottom:1rem; transition:border-color 0.2s; }
+.setup-input:focus { border-color:var(--border2); }
+.setup-btn { width:100%; padding:12px; font-family:'Cinzel',serif; font-size:12px; font-weight:600; letter-spacing:3px; cursor:pointer; background:var(--gold-dim); border:0.5px solid rgba(201,168,76,0.3); border-radius:1px; color:var(--gold); transition:all 0.2s; }
+.setup-btn:hover { background:rgba(201,168,76,0.2); }
+.setup-note { font-size:12px; color:var(--dim); margin-top:12px; line-height:1.5; font-style:italic; }
+
+/* STATUS BAR */
+.status-bar { display:flex; align-items:center; justify-content:space-between; background:var(--bg2); border:0.5px solid var(--border); border-radius:2px; padding:8px 16px; margin-bottom:2rem; }
+.status-left { display:flex; align-items:center; gap:8px; }
+.status-dot { width:6px; height:6px; border-radius:50%; background:var(--dim); transition:background 0.3s; }
+.status-dot.live { background:var(--green); box-shadow:0 0 6px rgba(76,170,122,0.5); }
+.status-dot.loading { background:var(--gold); animation:pulse 1s infinite; }
+.status-dot.error { background:var(--red); }
+.status-text { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:1px; }
+.status-right { display:flex; align-items:center; gap:12px; }
+.sync-btn { font-family:'JetBrains Mono',monospace; font-size:9px; letter-spacing:2px; cursor:pointer; background:transparent; border:0.5px solid var(--border); border-radius:1px; color:var(--muted); padding:4px 12px; transition:all 0.2s; }
+.sync-btn:hover { border-color:var(--border2); color:var(--text); }
+.settings-btn { font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--dim); cursor:pointer; letter-spacing:1px; background:none; border:none; }
+.settings-btn:hover { color:var(--muted); }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+
+/* HEADER */
+.header { text-align:center; margin-bottom:3rem; padding-bottom:2rem; border-bottom:0.5px solid var(--border); }
+.ornament { display:flex; justify-content:center; margin-bottom:1.5rem; opacity:0.3; }
+.ornament span { color:var(--gold); font-size:10px; letter-spacing:8px; }
+.char-name { font-family:'Cinzel',serif; font-size:clamp(30px,6vw,52px); font-weight:700; color:var(--text); letter-spacing:8px; line-height:1; margin-bottom:6px; }
+.char-epithet { font-size:13px; font-style:italic; color:var(--muted); letter-spacing:4px; margin-bottom:1.5rem; }
+.overall-badge { display:inline-flex; align-items:center; gap:12px; background:var(--gold-dim); border:0.5px solid rgba(201,168,76,0.25); border-radius:2px; padding:8px 24px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--gold); letter-spacing:2px; }
+.sep { opacity:0.3; }
+
+/* TOTAL XP */
+.total-section { margin-bottom:2.5rem; }
+.total-meta { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px; }
+.total-label { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--muted); letter-spacing:2px; }
+.total-pct { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--gold); letter-spacing:1px; }
+.total-track { background:var(--bg3); border:0.5px solid var(--border); border-radius:1px; height:10px; overflow:hidden; }
+.total-fill { height:100%; background:linear-gradient(90deg,#7a5a18,var(--gold),#e8d080); border-radius:1px; transition:width 1s cubic-bezier(0.4,0,0.2,1); position:relative; }
+.total-fill::after { content:''; position:absolute; right:0; top:0; bottom:0; width:3px; background:white; opacity:0.4; filter:blur(1px); }
+
+/* SECTION LABEL */
+.section-label { display:flex; align-items:center; gap:12px; margin:2.5rem 0 1.25rem; }
+.section-label::before,.section-label::after { content:''; flex:1; height:0.5px; background:var(--border); }
+.section-label span { font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--dim); letter-spacing:4px; white-space:nowrap; }
+
+/* QUEST */
+.quest-card { background:var(--bg2); border:0.5px solid rgba(201,168,76,0.18); border-radius:2px; padding:1.25rem 1.5rem; margin-bottom:2rem; position:relative; overflow:hidden; }
+.quest-card::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,rgba(201,168,76,0.35),transparent); }
+.quest-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+.quest-tag { font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--gold); letter-spacing:3px; }
+.quest-xp-pill { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--gold); background:var(--gold-dim); border:0.5px solid rgba(201,168,76,0.25); border-radius:1px; padding:3px 10px; }
+.quest-name { font-family:'Cinzel',serif; font-size:16px; font-weight:600; color:var(--text); margin-bottom:6px; }
+.quest-desc { font-size:14px; color:var(--muted); line-height:1.6; font-style:italic; margin-bottom:12px; }
+.quest-btn { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:2px; cursor:pointer; background:transparent; border:0.5px solid rgba(201,168,76,0.3); border-radius:1px; color:var(--gold); padding:8px 20px; transition:all 0.2s; }
+.quest-btn:hover:not(:disabled) { background:var(--gold-dim); }
+.quest-btn:disabled { opacity:0.3; cursor:default; }
+
+/* STATS */
+.stats-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(265px,1fr)); gap:10px; margin-bottom:1rem; }
+.stat-card { background:var(--bg2); border:0.5px solid var(--border); border-radius:2px; padding:1.1rem 1.25rem; position:relative; overflow:hidden; transition:border-color 0.2s; }
+.stat-card:hover { border-color:var(--border2); }
+.stat-top { display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:12px; }
+.stat-name { font-family:'Cinzel',serif; font-size:11px; font-weight:600; color:var(--text); letter-spacing:2px; }
+.stat-lvl-name { font-size:12px; font-style:italic; color:var(--muted); }
+.stat-xp-row { display:flex; align-items:baseline; gap:6px; margin-bottom:8px; }
+.stat-xp-num { font-family:'JetBrains Mono',monospace; font-size:21px; color:var(--text); }
+.stat-xp-denom { font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--dim); }
+.stat-track { background:var(--bg); border-radius:1px; height:3px; overflow:hidden; margin-bottom:8px; }
+.stat-fill { height:100%; border-radius:1px; transition:width 1s cubic-bezier(0.4,0,0.2,1); }
+.stat-footer { display:flex; justify-content:space-between; font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--dim); letter-spacing:1px; }
+.stat-accent { position:absolute; bottom:0; left:0; right:0; height:2px; opacity:0.4; }
+
+/* LOADING SKELETON */
+.skeleton { background:linear-gradient(90deg, var(--bg2) 25%, var(--bg3) 50%, var(--bg2) 75%); background-size:200% 100%; animation:shimmer 1.5s infinite; border-radius:1px; }
+@keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+/* HISTORY */
+.history-wrap { background:var(--bg2); border:0.5px solid var(--border); border-radius:2px; padding:1.25rem 1.5rem; }
+.history-head { font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--dim); letter-spacing:3px; margin-bottom:12px; }
+.h-item { display:flex; justify-content:space-between; align-items:center; padding:8px 0; border-bottom:0.5px solid var(--border); gap:12px; }
+.h-item:last-child { border-bottom:none; }
+.h-stat { font-size:14px; color:var(--muted); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1; }
+.h-note { font-style:italic; color:var(--dim); }
+.h-right { display:flex; gap:12px; align-items:center; flex-shrink:0; }
+.h-date { font-family:'JetBrains Mono',monospace; font-size:9px; color:var(--dim); }
+.h-xp { font-family:'JetBrains Mono',monospace; font-size:12px; color:var(--gold); }
+.h-empty { font-size:14px; font-style:italic; color:var(--dim); padding:8px 0; }
+
+/* TOAST */
+.toast { position:fixed; bottom:2rem; left:50%; transform:translateX(-50%) translateY(10px); background:var(--bg3); border:0.5px solid var(--border2); border-radius:2px; padding:10px 24px; font-family:'JetBrains Mono',monospace; font-size:11px; color:var(--gold); letter-spacing:2px; opacity:0; transition:opacity 0.3s,transform 0.3s; pointer-events:none; z-index:999; }
+.toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+.toast.green { color:var(--green); }
+.toast.red { color:var(--red); }
+
+/* LEVEL UP */
+.lvlup { position:fixed; inset:0; background:rgba(0,0,0,0.88); display:flex; align-items:center; justify-content:center; z-index:1000; opacity:0; pointer-events:none; transition:opacity 0.4s; }
+.lvlup.show { opacity:1; pointer-events:all; }
+.lvlup-box { text-align:center; padding:3rem 4rem; background:var(--bg2); border:0.5px solid rgba(201,168,76,0.35); border-radius:2px; position:relative; }
+.lvlup-box::before { content:''; position:absolute; top:0; left:0; right:0; height:1px; background:linear-gradient(90deg,transparent,var(--gold),transparent); }
+.lvlup-label { font-family:'JetBrains Mono',monospace; font-size:10px; color:var(--gold); letter-spacing:4px; margin-bottom:12px; }
+.lvlup-stat { font-family:'Cinzel',serif; font-size:28px; font-weight:700; color:var(--text); margin-bottom:8px; }
+.lvlup-name { font-size:16px; font-style:italic; color:var(--muted); margin-bottom:1.5rem; }
+.lvlup-close { font-family:'JetBrains Mono',monospace; font-size:10px; letter-spacing:2px; cursor:pointer; background:transparent; border:0.5px solid rgba(201,168,76,0.3); border-radius:1px; color:var(--gold); padding:8px 20px; }
+
+@keyframes fadeIn { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
+.stat-card { animation:fadeIn 0.4s ease both; }
+</style>
+</head>
+<body>
+
+<!-- SETUP SCREEN -->
+<div class="setup-screen" id="setup-screen">
+  <div class="setup-box">
+    <div class="setup-title">FIRST TIME SETUP</div>
+    <div class="setup-sub">Enter your Anthropic API key to enable auto-sync with Notion. This is stored only in your browser and never shared.</div>
+    <label class="setup-label">ANTHROPIC API KEY</label>
+    <input class="setup-input" type="password" id="setup-key" placeholder="sk-ant-...">
+    <button class="setup-btn" onclick="saveKey()">SAVE & LAUNCH</button>
+    <div class="setup-note">Your key is saved locally in this browser only. You can reset it anytime using the settings button on the main screen.</div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- STATUS BAR -->
+  <div class="status-bar">
+    <div class="status-left">
+      <div class="status-dot" id="s-dot"></div>
+      <span class="status-text" id="s-text">INITIALIZING...</span>
+    </div>
+    <div class="status-right">
+      <button class="sync-btn" onclick="syncFromNotion()">↻ REFRESH</button>
+      <button class="settings-btn" onclick="showSetup()">SETTINGS</button>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <div class="header">
+    <div class="ornament"><span>✦ ──────────────── ✦ ──────────────── ✦</span></div>
+    <div class="char-name">SAM</div>
+    <div class="char-epithet">The Builder &nbsp;·&nbsp; Los Angeles</div>
+    <div class="overall-badge">
+      <span id="ol-level">LVL 1</span>
+      <span class="sep">|</span>
+      <span id="ol-name">INITIATE</span>
+      <span class="sep">|</span>
+      <span id="ol-xp">0 XP</span>
+    </div>
+  </div>
+
+  <!-- TOTAL XP -->
+  <div class="total-section">
+    <div class="total-meta">
+      <span class="total-label" id="t-label">TOTAL XP — 0 / 100,000</span>
+      <span class="total-pct" id="t-pct">0% TO EXPERT</span>
+    </div>
+    <div class="total-track"><div class="total-fill" id="t-bar" style="width:0%"></div></div>
+  </div>
+
+  <!-- QUEST -->
+  <div class="section-label"><span>DAILY SIDE QUEST</span></div>
+  <div class="quest-card">
+    <div class="quest-header">
+      <span class="quest-tag">ACTIVE QUEST</span>
+      <span class="quest-xp-pill" id="q-xp">+50 XP</span>
+    </div>
+    <div class="quest-name" id="q-name">—</div>
+    <div class="quest-desc" id="q-desc"></div>
+    <button class="quest-btn" id="q-btn" onclick="completeQuest()">MARK COMPLETE</button>
+  </div>
+
+  <!-- STATS -->
+  <div class="section-label"><span>CHARACTER STATS</span></div>
+  <div class="stats-grid" id="stat-grid"></div>
+
+  <!-- HISTORY -->
+  <div class="section-label"><span>XP LOG</span></div>
+  <div class="history-wrap">
+    <div class="history-head">RECENT ACTIVITY</div>
+    <div id="hist-list"><div class="h-empty">Loading activity...</div></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+<div class="lvlup" id="lvlup" onclick="closeLvlUp()">
+  <div class="lvlup-box" onclick="event.stopPropagation()">
+    <div class="lvlup-label">LEVEL UP</div>
+    <div class="lvlup-stat" id="lvlup-stat"></div>
+    <div class="lvlup-name" id="lvlup-name"></div>
+    <button class="lvlup-close" onclick="closeLvlUp()">CONTINUE</button>
+  </div>
+</div>
+
+<script>
+const MAX_XP = 10000;
+const MAX_TOTAL = 100000;
+
+// Notion database IDs
+const DBS = {
+  fitness: '7bc0b96b-465a-4914-ac88-1d9684f57b1e',
+  productions: '8ea0adbf-9d35-4ba8-a81e-dfe5dbc9c608',
+  notes: '34245b67-3856-4224-a6c9-719ca6b84085'
+};
+
+const STATS = [
+  { id:'strength', name:'Strength', color:'#c9603a', db:'fitness', typeFilter:'Lift',
+    levels:['Untested','Warming Up','Consistent','Iron Will','Forged','Unbreakable','Legendary'],
+    xpFormula: entry => Math.round((+entry['Duration (min)']||0)*1.5) },
+  { id:'cardio', name:'Cardio', color:'#3aaa72', db:'fitness', typeFilter:'Cardio',
+    levels:['Couch Lord','First Steps','On the Move','Pavement Pounder','Distance Chaser','Relentless','Wind Walker'],
+    xpFormula: entry => {
+      const notes = entry['Notes']||'';
+      const milesMatch = notes.match(/(\d+\.?\d*)\s*mile/i);
+      const miles = milesMatch ? parseFloat(milesMatch[1]) : 1;
+      const dur = +entry['Duration (min)']||9;
+      return Math.round(miles*50 + dur*0.5);
+    }},
+  { id:'speech', name:'Speech', color:'#8a74d4', db:'notes', typeFilter:null,
+    levels:['Quiet','Finding Words','Articulate','Compelling','Orator','Magnetic','The Voice'],
+    xpFormula: entry => {
+      const note = (entry['Note']||'').toLowerCase();
+      return note.includes('speech') || note.includes('language') ? 45 : 0;
+    }},
+  { id:'photography', name:'Photography', color:'#c45080', db:'fitness', typeFilter:'Sport',
+    levels:['Phone Snapper','Framer','Shooter','Craftsman','Storyteller','Artist','Visionary'],
+    xpFormula: entry => {
+      const notes = entry['Notes']||'';
+      const shotsMatch = notes.match(/(\d+)\s*shots/i);
+      const shots = shotsMatch ? parseInt(shotsMatch[1]) : 0;
+      return Math.round((+entry['Duration (min)']||0)*1.2 + shots*0.4);
+    }},
+  { id:'reading', name:'Reading', color:'#4a90c4', db:'notes', typeFilter:null,
+    levels:['Non-Reader','Curious','Page Turner','Bookworm','Scholar','Sage','Enlightened'],
+    xpFormula: entry => {
+      const note = (entry['Note']||'').toLowerCase();
+      if (!note.includes('reading') && !note.includes('lotr') && !note.includes('book')) return 0;
+      const pagesMatch = (entry['Note']||'').match(/(\d+)\s*page/i);
+      const pages = pagesMatch ? parseInt(pagesMatch[1]) : 5;
+      return Math.round(pages*3);
+    }},
+  { id:'production', name:'Production', color:'#c49a30', db:'productions', typeFilter:null,
+    levels:['Lurker','Behind the Lens','In the Cut','Director','Auteur','Showrunner','Visionary'],
+    xpFormula: entry => {
+      const client = entry['Client']||'';
+      const hrsMatch = client.match(/(\d+\.?\d*)\s*hr/i);
+      const hrs = hrsMatch ? parseFloat(hrsMatch[1]) : 2;
+      return Math.round(hrs*80);
+    }},
+  { id:'focus', name:'Focus', color:'#6aaa40', db:'fitness', typeFilter:'Rest',
+    levels:['Scattered','Present','Locked In','Deep Worker','Flow State','Monk Mode','Zenith'],
+    xpFormula: entry => {
+      const notes = (entry['Notes']||'').toLowerCase();
+      const session = (entry['Session']||'').toLowerCase();
+      if (!notes.includes('deep work') && !session.includes('focus')) return 0;
+      return Math.round((+entry['Duration (min)']||45)*1.2);
+    }},
+  { id:'creative', name:'Creative', color:'#a060c0', db:'notes', typeFilter:null,
+    levels:['Blank Canvas','Doodler','Maker','Craftsman','Expressive','Inspired','Renaissance'],
+    xpFormula: entry => {
+      const note = (entry['Note']||'').toLowerCase();
+      return note.includes('creative') || note.includes('drawing') || note.includes('music') || note.includes('art') ? 54 : 0;
+    }},
+  { id:'cooking', name:'Cooking', color:'#c07030', db:'notes', typeFilter:null,
+    levels:['Microwave Warrior','Beginner Cook','Home Chef','Flavor Chaser','Sous Chef','Head Chef','Culinary Artist'],
+    xpFormula: entry => {
+      const note = (entry['Note']||'').toLowerCase();
+      return note.includes('cooking') || note.includes('cook') || note.includes('recipe') ? 40 : 0;
+    }},
+  { id:'vitality', name:'Vitality', color:'#5a8898', db:'fitness', typeFilter:'Rest',
+    levels:['Running on Fumes','Getting There','Balanced','Thriving','Optimal','Peak','Immortal'],
+    xpFormula: entry => {
+      const session = (entry['Session']||'').toLowerCase();
+      const notes = (entry['Notes']||'').toLowerCase();
+      if (!session.includes('vitality') && !notes.includes('nutrition') && !notes.includes('sleep')) return 0;
+      return Math.round((+entry['Duration (min)']||0)/60*15 + 20);
+    }},
+];
+
+const QUESTS = [
+  {name:'Morning Mover',desc:'Complete any workout before 9am.',xp:75,stat:'strength'},
+  {name:'Extra Mile',desc:'Run an extra 0.5 miles on top of your daily mile.',xp:100,stat:'cardio'},
+  {name:'Silence and Pages',desc:'Read for 30 minutes with your phone in another room.',xp:60,stat:'reading'},
+  {name:'Golden Hour Shoot',desc:'Go outside and shoot for 20 minutes during golden hour.',xp:80,stat:'photography'},
+  {name:'Ten New Words',desc:'Learn 10 new words in your target language today.',xp:50,stat:'speech'},
+  {name:'Grind Session',desc:'Log 2+ hours of deep, focused work on one project.',xp:120,stat:'focus'},
+  {name:'Early Riser',desc:'Be up and moving by 6am.',xp:60,stat:'vitality'},
+  {name:'Film Something Unexpected',desc:'Pull out your camera and film something you notice today.',xp:70,stat:'production'},
+  {name:'Sketch from Life',desc:'Draw or paint something you can actually see in front of you.',xp:80,stat:'creative'},
+  {name:'New Recipe',desc:'Cook something you have never made before.',xp:90,stat:'cooking'},
+  {name:'Screen-Free Wind Down',desc:'No screens for 1 hour before bed.',xp:50,stat:'vitality'},
+  {name:'Teach Someone Something',desc:'Explain something you know to a friend, camera, or mirror.',xp:80,stat:'speech'},
+  {name:'New Location',desc:'Go somewhere new and shoot or explore.',xp:90,stat:'photography'},
+  {name:'Finish a Chapter',desc:'Read until a chapter ends, no matter how long.',xp:70,stat:'reading'},
+  {name:'Play by Ear',desc:'Pick up an instrument and figure out a melody without looking it up.',xp:85,stat:'creative'},
+  {name:'Cold Start Run',desc:'Lace up and start running immediately.',xp:65,stat:'cardio'},
+  {name:'Cook from Scratch',desc:'Make a full meal using zero processed ingredients.',xp:100,stat:'cooking'},
+  {name:'Perfect Form Day',desc:'Focus entirely on form over weight in the gym.',xp:60,stat:'strength'},
+  {name:'Fill a Page',desc:'Fill an entire sketchbook page with anything.',xp:75,stat:'creative'},
+  {name:'Deep Work Block',desc:'90 minutes straight, zero distractions.',xp:110,stat:'focus'},
+];
+
+// State
+let xpTotals = {};
+let history = [];
+let questDone = false;
+let questIdx = 0;
+let questDate = '';
+STATS.forEach(s => xpTotals[s.id] = 0);
+
+function getKey() { return localStorage.getItem('ros_api_key'); }
+function saveKey() {
+  const key = document.getElementById('setup-key').value.trim();
+  if (!key.startsWith('sk-ant-')) { alert('Please enter a valid Anthropic API key starting with sk-ant-'); return; }
+  localStorage.setItem('ros_api_key', key);
+  document.getElementById('setup-screen').classList.remove('show');
+  syncFromNotion();
+}
+function showSetup() { document.getElementById('setup-screen').classList.add('show'); }
+
+function today() { return new Date().toDateString(); }
+function lvlIdx(xp) { return Math.min(6, Math.floor(xp/(MAX_XP/7))); }
+function lvlName(s, xp) { return s.levels[lvlIdx(xp)]; }
+function totalXP() { return Object.values(xpTotals).reduce((a,b)=>a+b,0); }
+function overallLvl() { return Math.min(100, Math.floor(totalXP()/MAX_TOTAL*100)); }
+function overallName(l) {
+  if(l===0)return'INITIATE'; if(l<10)return'APPRENTICE'; if(l<20)return'JOURNEYMAN';
+  if(l<35)return'ADEPT'; if(l<50)return'VETERAN'; if(l<65)return'ELITE';
+  if(l<80)return'MASTER'; if(l<95)return'GRAND MASTER'; return'EXPERT';
+}
+
+function setStatus(type, msg) {
+  const dot = document.getElementById('s-dot');
+  const text = document.getElementById('s-text');
+  dot.className = 'status-dot ' + type;
+  text.textContent = msg;
+}
+
+// Pull all data from Notion via Claude API
+async function syncFromNotion() {
+  const key = getKey();
+  if (!key) { showSetup(); return; }
+
+  setStatus('loading', 'SYNCING FROM NOTION...');
+
+  try {
+    const prompt = `You have access to Notion via MCP. Please fetch all pages from these three databases and return the data as JSON only, no other text:
+1. Fitness DB (id: ${DBS.fitness}) - get all entries with Session, Type, Duration (min), Notes, Date fields
+2. Productions DB (id: ${DBS.productions}) - get all entries with Project, Status, Client, Start Date fields  
+3. Notes DB (id: ${DBS.notes}) - get all entries with Note, Type, Tags fields
+
+Return ONLY a JSON object like this:
+{
+  "fitness": [{"Session":"...","Type":"...","Duration (min)":0,"Notes":"...","Date":"..."}],
+  "productions": [{"Project":"...","Status":"...","Client":"...","Start Date":"..."}],
+  "notes": [{"Note":"...","Type":"...","Tags":"..."}]
+}`;
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01', 'anthropic-beta': 'mcp-client-2025-04-04' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 4000,
+        messages: [{ role: 'user', content: prompt }],
+        mcp_servers: [{ type: 'url', url: 'https://mcp.notion.com/mcp', name: 'notion' }]
+      })
+    });
+
+    if (!res.ok) throw new Error('API error ' + res.status);
+    const data = await res.json();
+
+    // Extract JSON from response
+    const textBlocks = data.content?.filter(c => c.type === 'text').map(c => c.text).join('');
+    const jsonMatch = textBlocks.match(/\{[\s\S]*\}/);
+    if (!jsonMatch) throw new Error('No JSON in response');
+
+    const notionData = JSON.parse(jsonMatch[0]);
+    calculateXP(notionData);
+    setStatus('live', 'LIVE — SYNCED FROM NOTION');
+    toast('Synced from Notion ✓', 'green');
+    saveLocal();
+    renderAll();
+
+  } catch(e) {
+    console.error(e);
+    // Fall back to local cache
+    loadLocal();
+    setStatus('error', 'SYNC FAILED — SHOWING CACHED DATA');
+    toast('Sync failed — using cached data', 'red');
+    renderAll();
+  }
+}
+
+function calculateXP(data) {
+  // Reset
+  STATS.forEach(s => xpTotals[s.id] = 0);
+  history = [];
+
+  const allEntries = [
+    ...(data.fitness||[]).map(e => ({...e, _db:'fitness'})),
+    ...(data.productions||[]).map(e => ({...e, _db:'productions'})),
+    ...(data.notes||[]).map(e => ({...e, _db:'notes'})),
+  ];
+
+  STATS.forEach(stat => {
+    const relevant = allEntries.filter(e => e._db === stat.db);
+    relevant.forEach(entry => {
+      // Filter by type if needed
+      if (stat.typeFilter && entry['Type'] !== stat.typeFilter) return;
+      const xp = stat.xpFormula(entry);
+      if (xp > 0) {
+        xpTotals[stat.id] = Math.min(MAX_XP, xpTotals[stat.id] + xp);
+        const label = entry['Session'] || entry['Project'] || entry['Note'] || stat.name;
+        const date = entry['Date'] || entry['Start Date'] || '';
+        history.push({ stat: stat.name, xp, note: label, date: date ? new Date(date).toLocaleDateString() : 'Recent' });
+      }
+    });
+  });
+
+  // Sort history by most recent
+  history.sort((a,b) => new Date(b.date) - new Date(a.date));
+}
+
+function saveLocal() {
+  localStorage.setItem('ros_xp', JSON.stringify(xpTotals));
+  localStorage.setItem('ros_hist', JSON.stringify(history.slice(0,30)));
+}
+
+function loadLocal() {
+  try {
+    const xp = localStorage.getItem('ros_xp');
+    const hist = localStorage.getItem('ros_hist');
+    if (xp) xpTotals = JSON.parse(xp);
+    if (hist) history = JSON.parse(hist);
+  } catch(e) {}
+}
+
+function pickQuest() {
+  const t = today();
+  if (questDate !== t) {
+    questDate = t;
+    const saved = localStorage.getItem('ros_quest');
+    if (saved) {
+      const q = JSON.parse(saved);
+      if (q.date === t) { questIdx = q.idx; questDone = q.done; return; }
+    }
+    const seed = t.split('').reduce((a,c)=>a+c.charCodeAt(0),0);
+    questIdx = seed % QUESTS.length;
+    questDone = false;
+    localStorage.setItem('ros_quest', JSON.stringify({date:t, idx:questIdx, done:false}));
+  }
+}
+
+function renderQuest() {
+  const q = QUESTS[questIdx];
+  document.getElementById('q-name').textContent = q.name;
+  document.getElementById('q-desc').textContent = q.desc;
+  document.getElementById('q-xp').textContent = '+'+q.xp+' XP';
+  const btn = document.getElementById('q-btn');
+  if (questDone) { btn.textContent='COMPLETED'; btn.disabled=true; }
+  else { btn.textContent='MARK COMPLETE'; btn.disabled=false; }
+}
+
+function completeQuest() {
+  if (questDone) return;
+  const q = QUESTS[questIdx];
+  xpTotals[q.stat] = Math.min(MAX_XP, xpTotals[q.stat] + q.xp);
+  questDone = true;
+  localStorage.setItem('ros_quest', JSON.stringify({date:today(), idx:questIdx, done:true}));
+  history.unshift({stat:q.stat.toUpperCase()+' (QUEST)', xp:q.xp, note:q.name, date:new Date().toLocaleDateString()});
+  saveLocal();
+  toast('+'+q.xp+' XP — Quest complete!');
+  renderAll();
+}
+
+function renderOverall() {
+  const tot = totalXP(), pct = Math.min(100,Math.round(tot/MAX_TOTAL*100)), lvl = overallLvl();
+  document.getElementById('ol-level').textContent = 'LVL '+lvl;
+  document.getElementById('ol-name').textContent = overallName(lvl);
+  document.getElementById('ol-xp').textContent = tot.toLocaleString()+' XP';
+  document.getElementById('t-label').textContent = 'TOTAL XP — '+tot.toLocaleString()+' / '+MAX_TOTAL.toLocaleString();
+  document.getElementById('t-pct').textContent = pct+'% TO EXPERT';
+  document.getElementById('t-bar').style.width = pct+'%';
+}
+
+function renderGrid() {
+  const g = document.getElementById('stat-grid');
+  g.innerHTML = '';
+  STATS.forEach((s,i) => {
+    const xp = xpTotals[s.id]||0;
+    const pct = Math.min(100,Math.round(xp/MAX_XP*100));
+    const li = lvlIdx(xp);
+    const prev=li*(MAX_XP/7), next=(li+1)*(MAX_XP/7);
+    const lpct = li>=6?100:Math.round((xp-prev)/(next-prev)*100);
+    const d = document.createElement('div');
+    d.className = 'stat-card';
+    d.style.animationDelay = (i*0.05)+'s';
+    d.innerHTML = `
+      <div class="stat-top">
+        <span class="stat-name">${s.name.toUpperCase()}</span>
+        <span class="stat-lvl-name">${lvlName(s,xp)}</span>
+      </div>
+      <div class="stat-xp-row">
+        <span class="stat-xp-num">${xp.toLocaleString()}</span>
+        <span class="stat-xp-denom">/ ${MAX_XP.toLocaleString()} XP</span>
+      </div>
+      <div class="stat-track"><div class="stat-fill" style="width:${pct}%;background:${s.color}"></div></div>
+      <div class="stat-footer">
+        <span>LV.${li+1} · ${lpct}% progress</span>
+        <span>${pct}% to max</span>
+      </div>
+      <div class="stat-accent" style="background:${s.color}"></div>`;
+    g.appendChild(d);
+  });
+}
+
+function renderHistory() {
+  const el = document.getElementById('hist-list');
+  if (!history.length) { el.innerHTML='<div class="h-empty">No activity yet.</div>'; return; }
+  el.innerHTML = history.slice(0,15).map(h=>`
+    <div class="h-item">
+      <span class="h-stat">${h.stat}${h.note?' <span class="h-note">— '+h.note+'</span>':''}</span>
+      <span class="h-right"><span class="h-date">${h.date}</span><span class="h-xp">+${h.xp} XP</span></span>
+    </div>`).join('');
+}
+
+function renderAll() { renderOverall(); renderGrid(); renderHistory(); renderQuest(); }
+
+function showLvlUp(s,xp) {
+  document.getElementById('lvlup-stat').textContent = s.name.toUpperCase();
+  document.getElementById('lvlup-name').textContent = lvlName(s,xp);
+  document.getElementById('lvlup').classList.add('show');
+}
+function closeLvlUp() { document.getElementById('lvlup').classList.remove('show'); }
+
+function toast(msg, type) {
+  const el = document.getElementById('toast');
+  el.textContent=msg; el.className='toast '+(type||'')+' show';
+  setTimeout(()=>el.classList.remove('show'),2500);
+}
+
+// INIT
+pickQuest();
+renderQuest();
+renderGrid();
+
+const key = getKey();
+if (!key) {
+  document.getElementById('setup-screen').classList.add('show');
+} else {
+  // Try to load cached first for instant display
+  loadLocal();
+  renderAll();
+  // Then sync fresh from Notion
+  syncFromNotion();
+}
+</script>
+</body>
+</html>
